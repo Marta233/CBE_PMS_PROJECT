@@ -48,3 +48,34 @@ export function useOrgTree(): OrgTree {
 
   return tree;
 }
+
+export interface JobTitleOption {
+  title: string;
+  grades: string[];
+}
+
+/** Job titles that have an uploaded JD at this exact division / department / unit. */
+export function useJobTitles(division: string, department: string, unit: string) {
+  const [result, setResult] = useState<{ key: string; titles: JobTitleOption[] }>({ key: '', titles: [] });
+  const key = department ? `${division}|${department}|${unit}` : '';
+
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ division, department, unit });
+    fetch(`${API_URL}/api/org/job-titles?${params}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('job titles unavailable'))))
+      .then((data: { titles?: JobTitleOption[] }) => {
+        if (!cancelled) setResult({ key, titles: data.titles ?? [] });
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ key, titles: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, division, department, unit]);
+
+  const current = result.key === key;
+  return { titles: current ? result.titles : [], loading: !!key && !current };
+}

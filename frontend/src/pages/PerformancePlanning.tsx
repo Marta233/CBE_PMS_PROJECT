@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import { type ObjectiveSet } from '../types';
-import { useOrgTree } from '../lib/org';
+import { useJobTitles, useOrgTree } from '../lib/org';
 
 import { API_URL } from '../lib/api';
 
@@ -924,6 +924,17 @@ export default function PerformancePlanning() {
 
   const availableDepartments = division   ? org.departments[division] || [] : [];
   const availableUnits       = department ? org.units[department]     || [] : [];
+  const jobTitles            = useJobTitles(division, department, unit);
+  // Keep a restored or saved title selectable even before its list has loaded.
+  const titleOptions = jobTitles.titles.some(t => t.title === jobTitle) || !jobTitle
+    ? jobTitles.titles
+    : [{ title: jobTitle, grades: [] }, ...jobTitles.titles];
+
+  const selectJobTitle = (title: string) => {
+    setJobTitle(title);
+    const grades = jobTitles.titles.find(t => t.title === title)?.grades ?? [];
+    if (grades.length === 1) setJobGrade(grades[0]);
+  };
 
   const canGenerate = !!(division && department && jobTitle);
 
@@ -1132,8 +1143,20 @@ export default function PerformancePlanning() {
           {/* Job Title */}
           <div>
             <label className="label">Job Title</label>
-            <input type="text" value={jobTitle} onChange={e => setJobTitle(e.target.value)}
-              placeholder="Type the job title" className="select-field" />
+            <div className="relative">
+              <select value={jobTitle} disabled={!department || jobTitles.loading}
+                onChange={e => selectJobTitle(e.target.value)}
+                className="select-field pr-8 disabled:opacity-50">
+                <option value="">
+                  {!department ? 'Select title'
+                    : jobTitles.loading ? 'Loading…'
+                    : titleOptions.length ? 'Select title'
+                    : unit ? 'No JD uploaded for this unit' : 'No department-level JD — pick a unit'}
+                </option>
+                {titleOptions.map(t => <option key={t.title} value={t.title}>{t.title}</option>)}
+              </select>
+              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
           </div>
         </div>
 
