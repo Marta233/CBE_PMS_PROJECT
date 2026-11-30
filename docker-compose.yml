@@ -3,7 +3,6 @@
 # host.docker.internal. See README.md.
 
 x-backend: &backend
-  build: ./backend
   image: cbe-pms-backend
   restart: unless-stopped
   volumes:
@@ -15,6 +14,7 @@ x-backend: &backend
 services:
   api:
     <<: *backend
+    build: ./backend          # ingest reuses this image
     environment:
       PMS_APP_ROLE: api
       PMS_LLM_BASE_URL: ${PMS_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
@@ -26,6 +26,7 @@ services:
   # Both share the data volume; the api container reloads the index when it changes.
   ingest:
     <<: *backend
+    pull_policy: never
     environment:
       PMS_APP_ROLE: ingest
       PMS_MAX_UPLOAD_MB: ${PMS_MAX_UPLOAD_MB:-20}

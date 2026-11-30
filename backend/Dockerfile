@@ -3,13 +3,11 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=10 \
     TOKENIZERS_PARALLELISM=false \
     HF_HOME=/cache/huggingface \
     PMS_DATA_DIR=/data
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 # CPU-only torch: the default wheel on Linux x86_64 pulls ~2 GB of CUDA libraries.
