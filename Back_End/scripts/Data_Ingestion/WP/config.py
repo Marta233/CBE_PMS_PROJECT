@@ -22,9 +22,17 @@ OUTPUT_PATH = PROJECT_ROOT / "Data" / "processed"
 QUARTER_LABELS = ("1st Q", "2nd Q", "3rd Q", "4th Q")
 QUARTER_NUMBERS = {"1st Q": "Q1", "2nd Q": "Q2", "3rd Q": "Q3", "4th Q": "Q4"}
 
-# Department and unit names are resolved through org_registry.json.
-# A title or unit cell that matches a registry name or alias is filed
-# under that department. Add a spelling there, not in this file.
+# ----------------------------
+# WHICH DIVISION / DEPARTMENT / UNIT A PLAN BELONGS TO
+# ----------------------------
+# Not configured here. The title of the plan ("Mobile Banking Business Work plan"), and the
+# Unit column of its tables, are matched against the organisation registry
+# (common/org_registry.json):
+#   title names a UNIT        -> unit-level plan for that unit
+#   title names a DEPARTMENT  -> department plan; rows with a Unit column are unit rows,
+#                                rows without one are department-wide
+#   title names a DIVISION    -> division-level plan
+# A new division, department, unit or spelling is added in the registry, not in code.
 
 # ensure output folder exists
 OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
