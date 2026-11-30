@@ -1,62 +1,78 @@
-# AI Objective Generator
+# CBE PMS — SMART Objective Generator
 
-Generate SMART objectives using:
-- BSC
-- Role
-- Job Description
+Drafts SMART performance objectives for an employee from four document types the bank
+already has: the Balanced Scorecard (BSC), Job Descriptions (JD), Line of Sight (LOS), and
+unit Work Plans. A local LLM runs three steps: draft → measures/weights → appraisal logic.
 
-Powered by Ollama (free local LLM).
-
-## Run with Docker
-
-Upload and objective generation run in separate containers. A failed upload does not stop generation.
-
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it.
-2. Install [Ollama](https://ollama.com/) and pull the model named in `.env` (default `llama3`):
-
-```bash
-ollama pull llama3
+```
+backend/            FastAPI app (Python package `pms`)
+  pms/
+    main.py         app factory; PMS_APP_ROLE = all | api | ingest
+    settings.py     every setting, overridable by PMS_* env vars
+    api/            HTTP routes: generate, ingest, status, org
+    ingestion/      BSC / JD / LOS / Work Plan parsers, org registry, knowledge base
+    retrieval/      embeddings + FAISS + per-employee context retrieval
+    llm/            OpenAI-compatible client, 3-step pipeline, prompts, validators
+    jobs.py         in-process background generation jobs
+  tests/
+frontend/           React + Vite + Tailwind SPA (nginx in Docker)
+docs/               source policy document
 ```
 
-3. Let Ollama accept connections from Docker. By default it only listens on this PC. Set the listen address, then restart Ollama:
+## 1. Model server (Mac)
+
+Docker on macOS cannot use the GPU, so the model runs natively. Ollama uses Metal:
 
 ```bash
-# Windows PowerShell, then quit and start Ollama again
-setx OLLAMA_HOST "0.0.0.0:11434"
+brew install ollama
+brew services start ollama
+ollama pull qwen3:4b            # 2.5 GB, good for development
+# ollama pull qwen3.6:35b-a3b   # 23 GB MoE (~3B active) — much better output, fits in 48 GB
 ```
 
-4. From this folder, copy the env file and start the stack:
+Any OpenAI-compatible server works instead (LM Studio, `mlx_lm.server`, llama.cpp). Point
+`PMS_LLM_BASE_URL` at its `/v1` URL and set `PMS_LLM_MODEL`.
+
+## 2a. Run locally (development)
+
+```bash
+cd backend
+uv venv && uv pip install -r requirements-dev.txt
+.venv/bin/uvicorn pms.main:app --reload          # http://localhost:8000/docs
+
+cd ../frontend
+npm install && npm run dev                       # http://localhost:5173 (proxies /api)
+```
+
+Tests: `cd backend && .venv/bin/pytest`
+
+## 2b. Run with Docker
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up --build                        # http://localhost:8080
 ```
 
-5. Open [http://localhost:8080](http://localhost:8080).
+`api` serves generation, `ingest` serves uploads (isolated so a crashing parser cannot take
+generation down), `frontend` is nginx. They share the `pms-data` volume; `docker compose down -v`
+deletes uploaded data.
 
-The first start has an empty knowledge base. Upload BSC, job description, LOS, and work-plan files on the ingestion page. Generation keeps the previous index until you reload it:
+## Using it
 
-```bash
-curl -X POST http://localhost:8080/api/reload-index
-```
+The knowledge base starts empty. Upload BSC, JD, LOS and Work Plan files on the
+Data Ingestion page, then generate on Performance Planning. The API reloads the retrieval
+index by itself when uploads change it.
 
-Stop the stack with Ctrl+C, or `docker compose down` from another terminal. `docker compose down` keeps the uploaded files. `docker compose down -v` deletes them.
+## Settings
 
-## Run without Docker
-
-From `Back_End/`:
-
-```bash
-python run_app.py
-```
-
-That starts the API at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Upload and generation share one process. Redis is optional; without it, generation runs in the API process.
-
-From `frontend/`:
-
-```bash
-npm install
-npm run dev
-```
-
-The site calls `http://127.0.0.1:8000` unless you set `VITE_API_URL`.
+| Variable | Default | Meaning |
+|---|---|---|
+| `PMS_LLM_BASE_URL` | `http://localhost:11434/v1` | OpenAI-compatible endpoint |
+| `PMS_LLM_MODEL` | `qwen3:4b` | Model name as the server lists it |
+| `PMS_LLM_REASONING_EFFORT` | `none` | Turns off Qwen3 / gpt-oss thinking (with it on, qwen3:4b returns empty JSON). Set empty for models without a reasoning mode |
+| `PMS_LLM_TIMEOUT` | `600` | Seconds per LLM call |
+| `PMS_DATA_DIR` | `backend/data` | Uploads, knowledge base, index, logs |
+| `PMS_APP_ROLE` | `all` | `all`, `api`, or `ingest` |
+| `PMS_MAX_UPLOAD_MB` | `20` | Upload size limit |
+| `PMS_GENERATION_WORKERS` | `1` | Concurrent generations (one local GPU → 1) |
+| `PMS_CORS_ORIGINS` | `*` | Comma-separated allowed origins |

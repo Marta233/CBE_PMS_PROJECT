@@ -1,0 +1,21 @@
+# HTTP API
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+
+# Document parsing
+pandas
+numpy
+openpyxl   # .xlsx (pandas engine)
+xlrd       # .xls  (pandas engine)
+python-docx
+pypdf
+
+# Retrieval
+faiss-cpu
+sentence-transformers
+langchain-core
+langchain-community
+langchain-huggingface
+nltk

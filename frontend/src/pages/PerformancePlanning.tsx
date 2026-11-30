@@ -10,7 +10,7 @@ import Layout from '../components/Layout';
 import { type ObjectiveSet } from '../types';
 import { useOrgTree } from '../lib/org';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000';
+import { API_URL } from '../lib/api';
 
 type ObjectiveCategory = 'Cannot Exceed' | 'Can Exceed' | 'Major Critical';
 

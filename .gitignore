@@ -1,36 +1,23 @@
-Data/
-venv
-.env
-vectorstore
-notebooks/
-# OS
-.DS_Store
-Thumbs.db
-s
-# Editor
-.vscode/
-.idea/
-
-*.swp
-*.swo
-
-# Logs
-*.log
+# Runtime data (uploads, knowledge base, FAISS index, logs)
+backend/data/
 
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 .venv/
 venv/
-env/
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
 *.egg-info/
-.eggs/
-Digital Operationalize Document.docx
-__pycache__
 
+# Node
+node_modules/
+dist/
+
+# Env / editor / OS
+.env
+.env.local
+.vscode/
+.idea/
+.DS_Store
+*.log

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEPARTMENTS, DIVISIONS, UNITS } from '../types';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000';
+import { API_URL } from './api';
 
 export interface OrgTree {
   divisions: string[];
