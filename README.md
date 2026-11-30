@@ -19,18 +19,17 @@ frontend/           React + Vite + Tailwind SPA (nginx in Docker)
 docs/               source policy document
 ```
 
-## 1. Model server (Mac)
+## 1. Model server
 
-Docker on macOS cannot use the GPU, so the model runs natively. Ollama uses Metal:
+The model runs outside Docker, directly on the host, so it can use the GPU. Install
+[Ollama](https://ollama.com/download), then:
 
 ```bash
-brew install ollama
-brew services start ollama
 ollama pull qwen3:4b            # 2.5 GB, good for development
-# ollama pull qwen3.6:35b-a3b   # 23 GB MoE (~3B active) — much better output, fits in 48 GB
+# ollama pull qwen3.6:35b-a3b   # 23 GB, much better output
 ```
 
-Any OpenAI-compatible server works instead (LM Studio, `mlx_lm.server`, llama.cpp). Point
+Any OpenAI-compatible server works instead (LM Studio, llama.cpp, vLLM). Point
 `PMS_LLM_BASE_URL` at its `/v1` URL and set `PMS_LLM_MODEL`.
 
 ## 2a. Run locally (development)
@@ -76,3 +75,8 @@ index by itself when uploads change it.
 | `PMS_MAX_UPLOAD_MB` | `20` | Upload size limit |
 | `PMS_GENERATION_WORKERS` | `1` | Concurrent generations (one local GPU → 1) |
 | `PMS_CORS_ORIGINS` | `*` | Comma-separated allowed origins |
+
+
+
+cd backend && .venv/bin/uvicorn pms.main:app --reload     # API at http://localhost:8000/docs
+cd frontend && npm run dev                                 # app at http://localhost:5173
